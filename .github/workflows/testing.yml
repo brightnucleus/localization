@@ -14,8 +14,34 @@ jobs:
     uses: brightnucleus/.github/.github/workflows/reusable-testing-v2.yml@0619e55e10e7c547b85cbec0c8e7366996242ea2
     with:
       minimum-php: '8.0'
-      minimum-tests: 8
+      minimum-tests: 9
       coverage-php: '8.3'
       test-tools: |
         phpunit/phpunit:^9.6
         brain/monkey:^2.8
+
+  locked:
+    name: Locked dependencies on PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.6']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:2.11.4
+          extensions: dom, mbstring, simplexml, tokenizer, xml, xmlwriter
+          coverage: none
+      - name: Install and test the tracked lock
+        run: |
+          test -s composer.lock
+          composer --no-plugins --no-scripts --no-interaction install --prefer-dist --no-progress
+          composer --no-plugins --no-scripts check-platform-reqs
+          composer --no-plugins --no-scripts audit
+          vendor/bin/phpunit --no-coverage --fail-on-empty-test-suite --fail-on-incomplete --fail-on-skipped

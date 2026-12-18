@@ -169,6 +169,25 @@ class LocalizationTraitTest extends TestCase
 	}
 
 	/**
+	 * A missing catalog leaves WordPress free to load a fallback on the next call.
+	 */
+	public function test_retry_with_a_filtered_fallback_locale() {
+		$domain = 'bn-custom-content';
+		Functions\expect( 'is_textdomain_loaded' )->twice()->with( $domain )->andReturn( false );
+		Functions\expect( 'get_locale' )->twice()->andReturn( 'de_AT' );
+		Filters\expectApplied( Localization::LOCALE_FILTER )
+			->twice()->with( 'de_AT', $domain )->andReturn( 'de_AT', 'de_DE' );
+
+		Functions\expect( 'load_textdomain' )
+			->once()->with( $domain, '/languages/bn-custom-content-de_AT.mo' )->andReturn( false );
+		Functions\expect( 'load_textdomain' )
+			->once()->with( $domain, '/languages/bn-custom-content-de_DE.mo' )->andReturn( true );
+
+		$this->assertFalse( $this->loadLocalization( $domain, '/languages' ) );
+		$this->assertTrue( $this->loadLocalization( $domain, '/languages' ) );
+	}
+
+	/**
 	 * Test that the method returns false when load_textdomain fails.
 	 */
 	public function test_returns_false_when_load_textdomain_fails()
